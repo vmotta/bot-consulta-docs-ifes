@@ -946,12 +946,8 @@
         });
 
         const contentType = res.headers.get('content-type') || '';
-        if (!res.ok || !contentType.includes('application/json')) {
-          throw new Error(`HTTP ${res.status}`);
-        }
-
-        const data = await res.json();
-        if (data.error) throw new Error(data.error);
+        const data = contentType.includes("application/json") ? await res.json() : {};
+        if (!res.ok || data.error) throw new Error(data.error || "HTTP " + res.status);
 
         setModeBadge(false);
         const reply = data.reply || 'Não encontrei uma resposta nos portais oficiais.';
@@ -972,8 +968,8 @@
         }
       } catch (err) {
         setModeBadge(true);
-        addMessage('bot', `⚠️ Erro ao consultar /api/chat:\n${err.message}`);
-        setMascotState('idle', 'Ops! Veja o erro acima.');
+        addMessage("bot", "⚠️ Erro ao consultar /api/chat:\n" + err.message);
+        setMascotState("idle", "Ops! Veja o erro acima.");
       } finally {
         sendBtn.disabled = false;
         inputMsg.focus();

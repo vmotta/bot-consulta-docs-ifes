@@ -2,7 +2,6 @@ module.exports = async function handler(req, res) {
   const apiKey = (process.env.GEMINI_API_KEY || '').trim();
   const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
 
-  // Diagnóstico rápido: abra https://bot-consulta-docs-ifes.vercel.app/api/chat no navegador
   if (req.method === 'GET') {
     return res.status(200).json({
       status: 'online',
