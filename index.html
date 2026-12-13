@@ -1344,5 +1344,37 @@
 })();
 </script>
 <!-- MOCHIBOT_DOC_END -->
+
+<!-- IFESSON_NO_MIC_START -->
+<script>
+(function () {
+  function hideMicButton() {
+    var buttons = document.querySelectorAll('button');
+    for (var i = 0; i < buttons.length; i++) {
+      var btn = buttons[i];
+      if (btn.id === 'mochi-attach-btn') continue;
+      var meta = [
+        btn.id || '',
+        btn.className || '',
+        btn.title || '',
+        btn.getAttribute('aria-label') || '',
+        btn.textContent || ''
+      ].join(' ');
+      if (/mic|voz|voice|speech|microfone|🎤|🎙/i.test(meta)) {
+        btn.style.setProperty('display', 'none', 'important');
+        btn.setAttribute('aria-hidden', 'true');
+        btn.tabIndex = -1;
+      }
+    }
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', hideMicButton);
+  } else {
+    hideMicButton();
+  }
+})();
+</script>
+<!-- IFESSON_NO_MIC_END -->
+
 </body>
 </html>
