@@ -1,13 +1,15 @@
 module.exports = async function handler(req, res) {
   const apiKey = (process.env.GEMINI_API_KEY || '').trim();
-  const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+  const model = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();
+  const useGoogleSearch = process.env.ENABLE_GOOGLE_SEARCH === 'true';
 
   if (req.method === 'GET') {
     return res.status(200).json({
       status: 'online',
       chaveConfigurada: Boolean(apiKey),
       prefixoChave: apiKey ? `${apiKey.slice(0, 4)}...` : null,
-      modelo: model
+      modelo: model,
+      buscaGoogleAtiva: useGoogleSearch
     });
   }
 
@@ -20,9 +22,9 @@ module.exports = async function handler(req, res) {
   }
 
   const systemText = [
-    'Você é o MochiBot, um assistente fofinho, educado e didático para consulta de informações oficiais do Ifes (com foco no Campus de Alegre).',
-    'Use a busca do Google priorizando domínios oficiais do Ifes (ifes.edu.br, alegre.ifes.edu.br e gedoc.ifes.edu.br).',
-    'Responda em português do Brasil, de forma clara e objetiva.'
+    'Você é o MochiBot, um assistente fofinho, educado e didático para dúvidas sobre o Ifes (com foco no Campus de Alegre).',
+    'Responda em português do Brasil, de forma clara e objetiva.',
+    'Quando a pergunta depender de datas recentes, editais ou calendários específicos, oriente a conferir o portal oficial do Ifes ou do Campus de Alegre.'
   ].join('\n');
 
   try {
@@ -36,9 +38,12 @@ module.exports = async function handler(req, res) {
 
     const payload = {
       systemInstruction: { parts: [{ text: systemText }] },
-      contents,
-      tools: [{ google_search: {} }]
+      contents
     };
+
+    if (useGoogleSearch) {
+      payload.tools = [{ google_search: {} }];
+    }
 
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
@@ -62,7 +67,7 @@ module.exports = async function handler(req, res) {
     const candidate = data?.candidates?.[0];
     const reply =
       candidate?.content?.parts?.map((p) => p.text).filter(Boolean).join('') ||
-      'Não encontrei essa informação nas fontes oficiais do Ifes.';
+      'Não consegui gerar uma resposta agora.';
 
     const chunks = candidate?.groundingMetadata?.groundingChunks || [];
     const seen = new Set();
@@ -75,6 +80,14 @@ module.exports = async function handler(req, res) {
         seen.add(uri);
         sources.push({ title: title || uri, url: uri });
       }
+    }
+
+    if (sources.length === 0) {
+      sources.push(
+        { title: 'Portal Ifes — Campus de Alegre', url: 'https://alegre.ifes.edu.br/' },
+        { title: 'Portal Oficial do Ifes', url: 'https://www.ifes.edu.br/' },
+        { title: 'GEDOC — Documentos Oficiais Ifes', url: 'https://gedoc.ifes.edu.br/' }
+      );
     }
 
     return res.status(200).json({ reply, sources });
