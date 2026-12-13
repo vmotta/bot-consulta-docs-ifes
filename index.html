@@ -1071,5 +1071,106 @@
       'Olá! Eu sou o MochiBot 🌱\nPosso consultar informações e documentos públicos oficiais do Ifes para você. Escolha uma sugestão abaixo ou digite sua pergunta!'
     );
   </script>
+
+<!-- MOCHIBOT_MD_START -->
+<script>
+(function () {
+  function escapeHtml(s) {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function formatText(raw, preserveNewlines) {
+    const links = [];
+    let out = escapeHtml(raw);
+
+    out = out.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, function (_, label, url) {
+      const idx = links.length;
+      links.push('<a href="' + url + '" target="_blank" rel="noopener noreferrer" style="color:#1b5e20;text-decoration:underline;font-weight:600;">' + label + '</a>');
+      return '\u0000L' + idx + '\u0000';
+    });
+
+    out = out.replace(/(https?:\/\/[^\s<)]+)/g, function (url) {
+      const clean = url.replace(/[.,;:!?]+$/, '');
+      const trail = url.slice(clean.length);
+      const idx = links.length;
+      links.push('<a href="' + clean + '" target="_blank" rel="noopener noreferrer" style="color:#1b5e20;text-decoration:underline;word-break:break-all;">' + clean + '</a>');
+      return '\u0000L' + idx + '\u0000' + trail;
+    });
+
+    out = out
+      .replace(/^#{1,3}\s+(.+)$/gm, '<strong>$1</strong>')
+      .replace(/\*\*([^*\n][\s\S]*?)\*\*/g, '<strong>$1</strong>')
+      .replace(/(^|[^*\w])\*([^\n*]+?)\*(?!\*)/g, '$1<em>$2</em>');
+
+    if (!preserveNewlines) {
+      out = out.replace(/\n/g, '<br>');
+    }
+
+    out = out.replace(/\u0000L(\d+)\u0000/g, function (_, idx) {
+      return links[Number(idx)];
+    });
+
+    return out;
+  }
+
+  const MD_PATTERN = /(\*{2}|^#{1,3}\s|https?:\/\/|\[[^\]]+\]\(https?:\/\/)/m;
+
+  function processNode(root) {
+    if (!root || root.nodeType !== 1) return;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+    const targets = [];
+    let node;
+    while ((node = walker.nextNode())) {
+      const val = node.nodeValue;
+      if (!val || !MD_PATTERN.test(val)) continue;
+      const parent = node.parentElement;
+      if (!parent) continue;
+      if (parent.closest('a, button, script, style, textarea, input, .user, .msg-user, .message-user, .user-msg, .user-message')) continue;
+      targets.push(node);
+    }
+
+    for (const textNode of targets) {
+      const parent = textNode.parentElement;
+      if (!parent) continue;
+      const ws = window.getComputedStyle(parent).whiteSpace || '';
+      const preserveNewlines = ws.startsWith('pre');
+      const tpl = document.createElement('template');
+      tpl.innerHTML = formatText(textNode.nodeValue, preserveNewlines);
+      parent.replaceChild(tpl.content, textNode);
+    }
+  }
+
+  const observer = new MutationObserver(function (mutations) {
+    observer.disconnect();
+    try {
+      for (const m of mutations) {
+        if (m.type === 'characterData' && m.target && m.target.parentElement) {
+          processNode(m.target.parentElement);
+        } else {
+          for (const added of m.addedNodes) {
+            if (added.nodeType === 1) processNode(added);
+            else if (added.nodeType === 3 && added.parentElement) processNode(added.parentElement);
+          }
+        }
+      }
+    } finally {
+      observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+    }
+  });
+
+  function start() {
+    processNode(document.body);
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start);
+  } else {
+    start();
+  }
+})();
+</script>
+<!-- MOCHIBOT_MD_END -->
+
 </body>
 </html>
