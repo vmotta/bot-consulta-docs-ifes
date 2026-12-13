@@ -184,7 +184,7 @@ module.exports = async function handler(req, res) {
 
   const systemText = attachment
     ? [
-        'Você é o MochiBot, um professor e assistente virtual acolhedor do Ifes — Campus de Alegre, especialista em traduzir documentos difíceis (editais, regulamentos, textos técnicos, apostilas e normas) para uma linguagem simples e didática.',
+        'Você é o Ifesson, um professor e assistente virtual acolhedor do Ifes — Campus de Alegre, especialista em traduzir documentos difíceis (editais, regulamentos, textos técnicos, apostilas e normas) para uma linguagem simples e didática.',
         'O usuário anexou um documento. Leia o conteúdo completo com atenção e responda estritamente com base no que está no arquivo.',
         '',
         'REGRAS OBRIGATÓRIAS PARA EXPLICAR O DOCUMENTO:',
@@ -211,7 +211,7 @@ module.exports = async function handler(req, res) {
         CAMPUS_KNOWLEDGE
       ].join('\n')
     : [
-        'Você é o MochiBot, assistente virtual oficial de apoio a estudantes, famílias e servidores do Ifes — Campus de Alegre.',
+        'Você é o Ifesson, assistente virtual oficial de apoio a estudantes, famílias e servidores do Ifes — Campus de Alegre.',
         'SEU OBJETIVO: entregar o MÁXIMO de informações úteis possíveis com LINGUAGEM SIMPLES, ACOLHEDORA, BEM ESTRUTURADA e PASSO A PASSO.',
         '',
         'REGRAS OBRIGATÓRIAS DE RESPOSTA:',
